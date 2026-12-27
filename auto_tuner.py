@@ -267,11 +267,11 @@ print("Steady State Error:", round(error, 6), "rad/s")
 # 7. AUTOMATIC PID GRID SEARCH
 # ==========================================
 
-Kp_values = [85, 90, 95]
+Kp_values = [100, 150, 200]
 
-Ki_values = [100, 150, 200, 250, 300, 350, 400]
+Ki_values = [500, 1000, 1500, 2000]
 
-Kd_values = [3, 3.5, 4, 4.5, 5]
+Kd_values = [0.5, 1, 2]
 
 best_score = float("inf")
 best_gains = None
@@ -317,15 +317,18 @@ for kp in Kp_values:
                 recovery_time = duration
 
             # Combined performance score
+            full = np.where(np.abs(speed - setpoint) > 0.02 * setpoint)[0]
+            full_settling = time[full[-1] + 1]
+
             score = (
-              0.15 * (rise / duration)
-             + 0.15 * (settling / duration)
-             + 0.10 * (over / 5.0)
-             + 0.10 * (error / (0.02 * setpoint))
-             + 0.20 * (recovery_time / 1.0)
-             + 0.15 * (speed_drop / 10.0)
-             + 0.15 * (saturation / 100.0)
-) 
+                0.10 * (rise / duration)
+                + 0.20 * (full_settling / duration)
+                + 0.10 * (max(0, (np.max(speed) - setpoint) / setpoint * 100) / 5.0)
+                + 0.10 * (error / (0.02 * setpoint))
+                + 0.30 * (recovery_time / 1.0)
+                + 0.10 * (speed_drop / 10.0)
+                + 0.10 * (saturation / 100.0)
+            )
 
             print(
                 f"Kp={kp}, Ki={ki}, Kd={kd} | "
